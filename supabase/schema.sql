@@ -481,6 +481,17 @@ ALTER TABLE public.loan_applications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.loans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 
+-- PostgREST requires explicit schema/table privileges in addition to RLS policies.
+-- These grants are required for authenticated browser sessions to access the tables.
+GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+  public.profiles,
+  public.customers,
+  public.loan_applications,
+  public.loans,
+  public.payments
+TO authenticated;
+
 -- Profiles policies
 DROP POLICY IF EXISTS "Authenticated users can view profiles" ON public.profiles;
 CREATE POLICY "Authenticated users can view profiles"
