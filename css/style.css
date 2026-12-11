@@ -973,6 +973,14 @@ textarea.form-control {
   max-width: 760px;
 }
 
+.modal > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .modal-header {
   padding: 18px 22px;
   border-bottom: 1px solid var(--border-color);
@@ -980,6 +988,7 @@ textarea.form-control {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .modal-title {
@@ -988,6 +997,8 @@ textarea.form-control {
 }
 
 .modal-body {
+  flex: 1;
+  min-height: 0;
   padding: 22px;
   overflow-y: auto;
 }
@@ -999,6 +1010,7 @@ textarea.form-control {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
