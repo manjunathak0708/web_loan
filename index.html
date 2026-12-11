@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinCore LMS — Modern Loan Management System</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    if (localStorage.getItem("fincore_theme") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+</head>
+<body>
+  <header class="public-header">
+    <nav class="public-nav" aria-label="Primary navigation">
+      <a href="index.html" class="public-nav-brand">
+        <img src="assets/logo.svg" alt="FinCore logo" />
+        <span>FinCore LMS</span>
+      </a>
+      <div class="public-nav-actions">
+        <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Toggle dark mode">
+          <span data-theme-icon></span>
+        </button>
+        <a href="login.html" class="btn btn-secondary">Sign In</a>
+        <a href="signup.html" class="btn btn-primary">Get Started</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="page-animate">
+    <section class="hero">
+      <div>
+        <div class="hero-badge">Enterprise Lending Operations</div>
+        <h1>Originate, approve, and service loans with complete clarity.</h1>
+        <p>
+          A streamlined loan management platform built for financial teams. Manage borrower
+          profiles, evaluate applications with instant EMI calculations, track active repayment
+          schedules, and reconcile payments in real time.
+        </p>
+        <div class="hero-cta">
+          <a href="signup.html" class="btn btn-primary">Get Started Free</a>
+          <a href="login.html" class="btn btn-secondary">Sign In to Console</a>
+        </div>
+      </div>
+
+      <div class="hero-preview" aria-label="Platform snapshot">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div>
+            <div class="cell-secondary">Portfolio Snapshot</div>
+            <div style="font-size:1.15rem;font-weight:700;">Lending Overview</div>
+          </div>
+          <span class="badge badge-active">Live Sync</span>
+        </div>
+        <div class="preview-metrics">
+          <div class="preview-metric">
+            <div class="stat-label">Disbursed Volume</div>
+            <div style="font-size:1.25rem;font-weight:700;margin-top:4px;">$2,480,000</div>
+          </div>
+          <div class="preview-metric">
+            <div class="stat-label">Collection Rate</div>
+            <div style="font-size:1.25rem;font-weight:700;margin-top:4px;color:var(--success);">98.4%</div>
+          </div>
+          <div class="preview-metric">
+            <div class="stat-label">Active Loans</div>
+            <div style="font-size:1.25rem;font-weight:700;margin-top:4px;">342</div>
+          </div>
+          <div class="preview-metric">
+            <div class="stat-label">Pending Review</div>
+            <div style="font-size:1.25rem;font-weight:700;margin-top:4px;color:var(--warning);">14</div>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>Monthly Repayment Target</span>
+            <span>84% collected</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill success" style="width: 84%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features-section">
+      <div class="features-heading">
+        <h2>Everything your lending desk needs</h2>
+        <p>Built on PostgreSQL and Row Level Security so every borrower, application, and transaction stays accurate and protected.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="card feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3>Customer Records</h3>
+          <p>Centralize borrower profiles, KYC IDs, employment details, income data, and complete historical loan activity.</p>
+        </article>
+
+        <article class="card feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
+          </div>
+          <h3>Application Underwriting</h3>
+          <p>Create applications with real-time EMI and total payable previews, then approve or reject with audit remarks.</p>
+        </article>
+
+        <article class="card feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          </div>
+          <h3>Loan &amp; EMI Schedules</h3>
+          <p>Track active, overdue, and closed loans with visual repayment progress and full month-by-month amortization tables.</p>
+        </article>
+
+        <article class="card feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          </div>
+          <h3>Payments &amp; Reporting</h3>
+          <p>Record repayments with automatic balance updates, flag overdue installments, and export clean CSV reports anytime.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="public-footer">
+    &copy; <span id="footer-year">2026</span> FinCore Loan Management System. Built with Vanilla JS &amp; Supabase.
+  </footer>
+
+  <script type="module">
+    import { initTheme } from "./js/ui.js";
+    initTheme();
+    document.getElementById("footer-year").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

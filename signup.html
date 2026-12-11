@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — FinCore LMS</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    if (localStorage.getItem("fincore_theme") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="auth-page">
+  <header class="public-header">
+    <nav class="public-nav">
+      <a href="index.html" class="public-nav-brand">
+        <img src="assets/logo.svg" alt="FinCore logo" />
+        <span>FinCore LMS</span>
+      </a>
+      <div class="public-nav-actions">
+        <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Toggle dark mode">
+          <span data-theme-icon></span>
+        </button>
+        <a href="login.html" class="btn btn-secondary">Sign In</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="auth-container page-animate">
+    <div class="card auth-card">
+      <div class="auth-header">
+        <img src="assets/logo.svg" alt="FinCore logo" />
+        <h1>Create your account</h1>
+        <p>Start managing loan operations with FinCore LMS</p>
+      </div>
+
+      <div id="auth-banner" class="alert-banner" role="alert" style="margin-bottom:16px;"></div>
+
+      <form id="signup-form" class="auth-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="signup-name">Full Name <span class="req">*</span></label>
+          <input id="signup-name" type="text" class="form-control" placeholder="Alex Morgan" autocomplete="name" required />
+          <span class="form-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="signup-email">Work Email <span class="req">*</span></label>
+          <input id="signup-email" type="email" class="form-control" placeholder="alex@fincore.com" autocomplete="email" required />
+          <span class="form-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="signup-password">Password <span class="req">*</span></label>
+          <input id="signup-password" type="password" class="form-control" placeholder="Minimum 6 characters" autocomplete="new-password" required />
+          <span class="form-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="signup-confirm">Confirm Password <span class="req">*</span></label>
+          <input id="signup-confirm" type="password" class="form-control" placeholder="Re-enter password" autocomplete="new-password" required />
+          <span class="form-error"></span>
+        </div>
+
+        <button id="signup-submit" type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="login.html" class="auth-link">Sign In</a>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initSignupPage } from "./js/auth.js";
+    initSignupPage();
+  </script>
+</body>
+</html>
