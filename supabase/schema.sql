@@ -165,6 +165,107 @@ CREATE TRIGGER trg_loans_updated_at
   EXECUTE FUNCTION public.set_updated_at();
 
 -- -----------------------------------------------------------------------------
+-- 5a. Atomic Loan Approval Function
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.approve_loan_application(
+  p_application_id UUID,
+  p_disbursed_date DATE,
+  p_remarks TEXT DEFAULT ''
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_app public.loan_applications%ROWTYPE;
+  v_next_due DATE;
+  v_initial_status TEXT;
+  v_loan_id UUID;
+BEGIN
+  IF p_disbursed_date IS NULL THEN
+    RAISE EXCEPTION 'Disbursement date is required.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT *
+  INTO v_app
+  FROM public.loan_applications
+  WHERE id = p_application_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Application not found.'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  IF v_app.status <> 'Pending' THEN
+    RAISE EXCEPTION 'This application has already been reviewed.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.loan_applications
+  SET
+    status = 'Approved',
+    remarks = COALESCE(p_remarks, ''),
+    reviewed_by = auth.uid(),
+    reviewed_at = NOW()
+  WHERE id = p_application_id
+    AND status = 'Pending';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'This application has already been reviewed.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  v_next_due := (p_disbursed_date + INTERVAL '1 month')::DATE;
+  v_initial_status := CASE
+    WHEN v_next_due < CURRENT_DATE THEN 'Overdue'
+    ELSE 'Active'
+  END;
+
+  INSERT INTO public.loans (
+    application_id,
+    customer_id,
+    loan_type,
+    principal_amount,
+    interest_rate,
+    tenure_months,
+    emi_amount,
+    total_payable,
+    total_paid,
+    outstanding_balance,
+    disbursed_date,
+    next_due_date,
+    status,
+    created_by
+  )
+  VALUES (
+    v_app.id,
+    v_app.customer_id,
+    v_app.loan_type,
+    v_app.amount,
+    v_app.interest_rate,
+    v_app.tenure_months,
+    v_app.emi_amount,
+    v_app.total_payable,
+    0,
+    v_app.total_payable,
+    p_disbursed_date,
+    v_next_due,
+    v_initial_status,
+    auth.uid()
+  )
+  RETURNING id INTO v_loan_id;
+
+  RETURN v_loan_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.approve_loan_application(UUID, DATE, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.approve_loan_application(UUID, DATE, TEXT) TO authenticated;
+
+-- -----------------------------------------------------------------------------
 -- 6. Payments Table
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.payments (
@@ -188,16 +289,100 @@ CREATE INDEX IF NOT EXISTS idx_payments_customer_id ON public.payments (customer
 CREATE INDEX IF NOT EXISTS idx_payments_payment_date ON public.payments (payment_date DESC);
 
 -- -----------------------------------------------------------------------------
+-- 6a. Atomic Payment Recording Function
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.record_payment(
+  p_loan_id UUID,
+  p_amount NUMERIC,
+  p_payment_date DATE,
+  p_payment_method TEXT,
+  p_reference_number TEXT,
+  p_notes TEXT DEFAULT ''
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_loan public.loans%ROWTYPE;
+  v_payment_id UUID;
+BEGIN
+  IF p_amount IS NULL OR p_amount <= 0 THEN
+    RAISE EXCEPTION 'Payment amount must be greater than zero.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_payment_date IS NULL THEN
+    RAISE EXCEPTION 'Payment date is required.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_reference_number IS NULL OR CHAR_LENGTH(BTRIM(p_reference_number)) < 2 THEN
+    RAISE EXCEPTION 'Reference or transaction ID is required.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT *
+  INTO v_loan
+  FROM public.loans
+  WHERE id = p_loan_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Loan not found.'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  IF v_loan.outstanding_balance <= 0.01 THEN
+    RAISE EXCEPTION 'This loan has already been paid in full.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_amount > v_loan.outstanding_balance + 0.01 THEN
+    RAISE EXCEPTION 'Payment amount cannot exceed the outstanding balance.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  INSERT INTO public.payments (
+    loan_id,
+    customer_id,
+    amount,
+    payment_date,
+    payment_method,
+    reference_number,
+    notes,
+    recorded_by
+  )
+  VALUES (
+    v_loan.id,
+    v_loan.customer_id,
+    ROUND(p_amount, 2),
+    p_payment_date,
+    p_payment_method,
+    BTRIM(p_reference_number),
+    COALESCE(p_notes, ''),
+    auth.uid()
+  )
+  RETURNING id INTO v_payment_id;
+
+  RETURN v_payment_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.record_payment(UUID, NUMERIC, DATE, TEXT, TEXT, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.record_payment(UUID, NUMERIC, DATE, TEXT, TEXT, TEXT) TO authenticated;
+
+-- -----------------------------------------------------------------------------
 -- 7. Trigger: Automatically recalculate loan balance & status on payment changes
 -- -----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.sync_loan_after_payment()
-RETURNS TRIGGER
+CREATE OR REPLACE FUNCTION public.recalculate_loan_balance(p_loan_id UUID)
+RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_loan_id UUID;
   v_loan RECORD;
   v_total_paid NUMERIC(14, 2);
   v_outstanding NUMERIC(14, 2);
@@ -205,17 +390,15 @@ DECLARE
   v_next_due DATE;
   v_new_status TEXT;
 BEGIN
-  v_loan_id := COALESCE(NEW.loan_id, OLD.loan_id);
-
-  SELECT * INTO v_loan FROM public.loans WHERE id = v_loan_id FOR UPDATE;
+  SELECT * INTO v_loan FROM public.loans WHERE id = p_loan_id FOR UPDATE;
   IF NOT FOUND THEN
-    RETURN NULL;
+    RETURN;
   END IF;
 
   SELECT COALESCE(SUM(amount), 0)
   INTO v_total_paid
   FROM public.payments
-  WHERE loan_id = v_loan_id;
+  WHERE loan_id = p_loan_id;
 
   v_outstanding := GREATEST(0, ROUND(v_loan.total_payable - v_total_paid, 2));
 
@@ -242,7 +425,29 @@ BEGIN
     outstanding_balance = v_outstanding,
     next_due_date = v_next_due,
     status = v_new_status
-  WHERE id = v_loan_id;
+  WHERE id = p_loan_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.recalculate_loan_balance(UUID) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION public.sync_loan_after_payment()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.loan_id IS DISTINCT FROM NEW.loan_id THEN
+      PERFORM public.recalculate_loan_balance(OLD.loan_id);
+    END IF;
+    PERFORM public.recalculate_loan_balance(NEW.loan_id);
+  ELSIF TG_OP = 'DELETE' THEN
+    PERFORM public.recalculate_loan_balance(OLD.loan_id);
+  ELSE
+    PERFORM public.recalculate_loan_balance(NEW.loan_id);
+  END IF;
 
   RETURN NULL;
 END;

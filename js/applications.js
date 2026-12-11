@@ -14,7 +14,6 @@ import {
   showToast,
 } from "./ui.js";
 import {
-  addMonths,
   calculateEMI,
   clearFormErrors,
   escapeHtml,
@@ -345,7 +344,7 @@ async function handleDecisionSubmit(e) {
 
   const remarks = document.getElementById("decision-remarks").value.trim();
   const disbursedDateEl = document.getElementById("decision-disbursed-date");
-  const disbursedDate = disbursedDateEl.value || todayISO();
+  const disbursedDate = disbursedDateEl.value;
 
   if (action === "Approved" && !disbursedDate) {
     setFieldError(disbursedDateEl, "Disbursement date is required.");
@@ -356,51 +355,31 @@ async function handleDecisionSubmit(e) {
   try {
     setButtonLoading(confirmBtn, true, action === "Approved" ? "Approving..." : "Rejecting...");
 
-    const { data: updatedApp, error: updateErr } = await supabase
-      .from("loan_applications")
-      .update({
-        status: action,
-        remarks,
-        reviewed_by: currentUser?.id || null,
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq("id", app.id)
-      .eq("status", "Pending")
-      .select("id")
-      .maybeSingle();
-
-    if (updateErr) throw updateErr;
-    if (!updatedApp) {
-      throw new Error("This application has already been reviewed.");
-    }
-
     if (action === "Approved") {
-      const nextDueDate = addMonths(disbursedDate, 1);
-      const initialStatus = nextDueDate < todayISO() ? "Overdue" : "Active";
-
-      const { error: loanErr } = await supabase.from("loans").insert({
-        application_id: app.id,
-        customer_id: app.customer_id,
-        loan_type: app.loan_type,
-        principal_amount: app.amount,
-        interest_rate: app.interest_rate,
-        tenure_months: app.tenure_months,
-        emi_amount: app.emi_amount,
-        total_payable: app.total_payable,
-        total_paid: 0,
-        outstanding_balance: app.total_payable,
-        disbursed_date: disbursedDate,
-        next_due_date: nextDueDate,
-        status: initialStatus,
+      const { error: approvalErr } = await supabase.rpc("approve_loan_application", {
+        p_application_id: app.id,
+        p_disbursed_date: disbursedDate,
+        p_remarks: remarks,
       });
 
-      if (loanErr) {
-        // Revert application status if loan creation failed
-        await supabase
-          .from("loan_applications")
-          .update({ status: "Pending", reviewed_by: null, reviewed_at: null })
-          .eq("id", app.id);
-        throw loanErr;
+      if (approvalErr) throw approvalErr;
+    } else {
+      const { data: updatedApp, error: updateErr } = await supabase
+        .from("loan_applications")
+        .update({
+          status: action,
+          remarks,
+          reviewed_by: currentUser?.id || null,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq("id", app.id)
+        .eq("status", "Pending")
+        .select("id")
+        .maybeSingle();
+
+      if (updateErr) throw updateErr;
+      if (!updatedApp) {
+        throw new Error("This application has already been reviewed.");
       }
     }
 

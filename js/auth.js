@@ -29,7 +29,13 @@ export async function requireAuth() {
   }
 
   const user = data.session.user;
-  const profile = await ensureProfile(user);
+  let profile;
+  try {
+    profile = await ensureProfile(user);
+  } catch (err) {
+    showToast(formatError(err, "Unable to load your profile."), "error");
+    return null;
+  }
   return { session: data.session, user, profile };
 }
 
@@ -54,7 +60,7 @@ export async function ensureProfile(user) {
     .maybeSingle();
 
   if (error) {
-    return null;
+    throw error;
   }
 
   if (data) return data;
@@ -64,7 +70,7 @@ export async function ensureProfile(user) {
     user.email?.split("@")[0] ||
     "Loan Officer";
 
-  const { data: created } = await supabase
+  const { data: created, error: createError } = await supabase
     .from("profiles")
     .upsert(
       {
@@ -77,6 +83,7 @@ export async function ensureProfile(user) {
     .select("*")
     .maybeSingle();
 
+  if (createError) throw createError;
   return created || { id: user.id, full_name: fallbackName, email: user.email };
 }
 
@@ -358,7 +365,10 @@ export async function initProfilePage() {
 
       if (error) throw error;
 
-      await supabase.auth.updateUser({ data: { full_name: fullName } });
+      const { error: metadataError } = await supabase.auth.updateUser({
+        data: { full_name: fullName },
+      });
+      if (metadataError) throw metadataError;
       populate(data);
 
       const topbarName = document.getElementById("topbar-user-name");

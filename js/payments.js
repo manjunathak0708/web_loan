@@ -250,14 +250,13 @@ async function handleRecordPayment(e) {
   const saveBtn = document.getElementById("payment-save-btn");
   try {
     setButtonLoading(saveBtn, true, "Recording...");
-    const { error } = await supabase.from("payments").insert({
-      loan_id: loan.id,
-      customer_id: loan.customer_id,
-      amount,
-      payment_date: paymentDate,
-      payment_method: paymentMethod,
-      reference_number: referenceNumber,
-      notes,
+    const { error } = await supabase.rpc("record_payment", {
+      p_loan_id: loan.id,
+      p_amount: amount,
+      p_payment_date: paymentDate,
+      p_payment_method: paymentMethod,
+      p_reference_number: referenceNumber,
+      p_notes: notes,
     });
 
     if (error) throw error;

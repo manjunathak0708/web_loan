@@ -346,7 +346,11 @@ async function handleSaveCustomer(e) {
     setFieldError(idNumEl, "Government ID number is required.");
     valid = false;
   }
-  if (!Number.isFinite(payload.monthly_income) || payload.monthly_income < 0) {
+  if (
+    incomeEl.value.trim() === "" ||
+    !Number.isFinite(payload.monthly_income) ||
+    payload.monthly_income < 0
+  ) {
     setFieldError(incomeEl, "Monthly income must be 0 or greater.");
     valid = false;
   }
