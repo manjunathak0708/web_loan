@@ -85,7 +85,7 @@ export function calculateEMI(principal, annualRate, tenureMonths) {
 
   if (!Number.isFinite(annual) || annual <= 0) {
     const emi = round2(P / n);
-    const totalPayable = round2(emi * n);
+    const totalPayable = round2(Math.max(P, emi * n));
     return { emi, totalPayable, totalInterest: round2(totalPayable - P) };
   }
 
@@ -93,7 +93,7 @@ export function calculateEMI(principal, annualRate, tenureMonths) {
   const factor = Math.pow(1 + r, n);
   const rawEmi = (P * r * factor) / (factor - 1);
   const emi = round2(rawEmi);
-  const totalPayable = round2(emi * n);
+  const totalPayable = round2(Math.max(P, emi * n));
   const totalInterest = round2(Math.max(0, totalPayable - P));
   return { emi, totalPayable, totalInterest };
 }
@@ -299,3 +299,4 @@ export function statusBadgeHtml(status) {
   const safe = escapeHtml(status);
   return `<span class="badge badge-${normalized}">${safe}</span>`;
 }
+
